@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Patrimonio Seguro — Demo interactiva</title>
+<style>
+  :root {
+    --navy: #1F3864; --navy-dark: #14233F; --gold: #C8A951; --cream: #F7F4EC;
+    --terracotta: #B5562F; --green: #2F7A4D; --amber: #C98A1E; --red: #B5402F;
+    --gray: #6B7280; --line: #E2DED2;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    background: radial-gradient(circle at 50% 0%, #20365C 0%, #0E1A30 65%);
+    min-height: 100vh; color: #fff; padding: 32px 16px 60px;
+    display: flex; flex-direction: column; align-items: center;
+  }
+  .head { text-align: center; max-width: 640px; margin-bottom: 8px; }
+  .head .kicker { font-size: 12px; letter-spacing: 2px; color: var(--gold); font-weight: 700; text-transform: uppercase; }
+  .head h1 { font-size: 30px; margin: 6px 0 6px; }
+  .head p { font-size: 14px; color: #B9C6DC; line-height: 1.5; }
+  .hint { font-size: 12.5px; color: #8FA0BC; margin: 14px 0 22px; display: flex; align-items: center; gap: 7px; }
+  .hint .pill { background: rgba(200,169,81,0.18); color: var(--gold); padding: 3px 10px; border-radius: 20px; font-weight: 600; }
+
+  .phone {
+    width: 300px; height: 620px; background: var(--navy-dark); border-radius: 38px; padding: 12px;
+    box-shadow: 0 26px 70px rgba(0,0,0,0.55); position: relative; flex-shrink: 0;
+  }
+  .notch { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); width: 108px; height: 19px; background: var(--navy-dark); border-radius: 0 0 13px 13px; z-index: 5; }
+  .screen { width: 100%; height: 100%; background: var(--cream); border-radius: 28px; overflow: hidden; display: flex; flex-direction: column; position: relative; color: #333; }
+
+  .reset { margin-top: 22px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.18); color: #C9D4E4; padding: 9px 20px; border-radius: 24px; cursor: pointer; font-size: 13px; font-weight: 600; font-family: inherit; }
+  .reset:hover { background: rgba(255,255,255,0.16); }
+  .footer { margin-top: 26px; color: #7589A8; font-size: 12px; }
+
+  /* ===== UI interna ===== */
+  .topbar { background: var(--navy); color: white; padding: 0 16px; height: 50px; display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; flex-shrink: 0; }
+  .topbar .back { width: 27px; height: 27px; border-radius: 50%; background: rgba(255,255,255,0.15); border: none; color: white; font-size: 15px; cursor: pointer; }
+  .topbar .back:active { background: rgba(255,255,255,0.3); }
+  .body { flex: 1; overflow-y: auto; padding: 18px 16px 22px; }
+  .body::-webkit-scrollbar { width: 3px; }
+  .body::-webkit-scrollbar-thumb { background: var(--line); border-radius: 3px; }
+  h2.t { font-size: 17px; color: var(--navy-dark); margin-bottom: 4px; }
+  p.s { font-size: 12px; color: var(--gray); margin-bottom: 15px; line-height: 1.45; }
+  .prog { display: flex; gap: 5px; margin-bottom: 16px; }
+  .prog i { flex: 1; height: 5px; border-radius: 5px; background: var(--line); }
+  .prog i.on { background: var(--gold); }
+  .fld { margin-bottom: 13px; }
+  .fld label { display: block; font-size: 11px; color: var(--navy-dark); font-weight: 600; margin-bottom: 6px; }
+  select, input, textarea { width: 100%; padding: 11px 13px; border: 1.5px solid var(--line); border-radius: 11px; font-size: 13px; font-family: inherit; color: #333; background: white; }
+  textarea { resize: none; height: 58px; }
+  .photo { border: 2px dashed var(--line); border-radius: 14px; height: 128px; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--gray); font-size: 12px; background: #FBFAF6; margin-bottom: 12px; cursor: pointer; }
+  .photo .ic { font-size: 30px; margin-bottom: 6px; }
+  .card { background: white; border: 1px solid var(--line); border-radius: 12px; padding: 13px; margin-bottom: 12px; }
+  .card h3 { font-size: 12px; color: var(--navy-dark); margin-bottom: 4px; }
+  .card p { font-size: 11px; color: var(--gray); line-height: 1.4; }
+  .opt { display: flex; align-items: center; gap: 10px; padding: 12px 13px; border: 1.5px solid var(--line); border-radius: 12px; margin-bottom: 8px; font-size: 12.5px; background: white; cursor: pointer; }
+  .opt:active { border-color: var(--gold); }
+  .opt.sel { border-color: var(--navy); background: rgba(31,56,100,0.06); font-weight: 600; }
+  .opt .r { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--line); flex-shrink: 0; }
+  .opt.sel .r { border-color: var(--navy); background: var(--navy); box-shadow: inset 0 0 0 3px white; }
+  .opt .e { font-size: 17px; }
+  .qlab { font-size: 12.5px; color: var(--navy-dark); font-weight: 600; margin: 13px 0 8px; }
+  .scale { display: flex; gap: 6px; margin-bottom: 7px; }
+  .scale b { flex: 1; aspect-ratio: 1; border: 1.5px solid var(--line); border-radius: 11px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px; color: var(--navy); background: white; cursor: pointer; }
+  .scale b.sel { background: var(--navy); color: white; border-color: var(--navy); }
+  .slabels { display: flex; justify-content: space-between; font-size: 10px; color: var(--gray); margin-bottom: 14px; }
+  .btn { display: block; width: 100%; text-align: center; padding: 13px; border-radius: 12px; border: none; font-size: 13.5px; font-weight: 700; margin-top: 12px; cursor: pointer; font-family: inherit; }
+  .btn:active { transform: scale(0.98); }
+  .btn-p { background: var(--navy); color: white; }
+  .btn-g { background: var(--gold); color: var(--navy-dark); }
+  .btn-x { background: transparent; color: var(--gray); font-weight: 500; }
+  .navtile { display: flex; align-items: center; gap: 11px; background: white; border: 1px solid var(--line); border-radius: 13px; padding: 13px; margin-bottom: 10px; cursor: pointer; transition: border-color .12s, transform .08s; }
+  .navtile:active { border-color: var(--gold); transform: translateX(2px); }
+  .navtile .ic { width: 37px; height: 37px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+  .navtile h4 { font-size: 12.5px; color: var(--navy-dark); margin-bottom: 1px; }
+  .navtile p { font-size: 10px; color: var(--gray); }
+  .navtile .c { margin-left: auto; color: var(--line); font-size: 16px; }
+  .datatag { background:#FFF3D6; border:1px solid #E5C766; border-radius:9px; padding:9px 11px; font-size:10.5px; color:#7A5E1A; margin-bottom:10px; line-height:1.45; }
+  .check { text-align: center; padding: 10px 0; }
+  .check .c { width: 62px; height: 62px; border-radius: 50%; background: var(--green); color: white; font-size: 30px; display: flex; align-items: center; justify-content: center; margin: 0 auto 12px; }
+  .badge { display: inline-block; font-size: 10px; font-weight: 700; padding: 4px 11px; border-radius: 20px; background: rgba(31,56,100,0.08); color: var(--navy); }
+  .prio { border-radius: 14px; padding: 16px; margin: 12px 0; color: white; text-align: center; }
+  .prio.alta { background: linear-gradient(135deg, #B5402F, #8F2E20); }
+  .prio.media { background: linear-gradient(135deg, #C98A1E, #B5732A); }
+  .prio.baja { background: linear-gradient(135deg, #2F7A4D, #246B40); }
+  .prio .l { font-size: 11px; opacity: 0.9; }
+  .prio .v { font-size: 22px; font-weight: 800; margin: 4px 0; }
+  .prio .i { font-size: 11.5px; opacity: 0.95; }
+  .srow { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 12px; }
+  .srow:last-child { border-bottom: none; }
+  .srow .k { color: var(--gray); } .srow .vv { color: var(--navy-dark); font-weight: 600; }
+  .lcard { background: white; border: 1px solid var(--line); border-left-width: 4px; border-radius: 11px; padding: 11px; margin-bottom: 9px; }
+  .lcard h4 { font-size: 11.5px; color: var(--navy-dark); margin-bottom: 2px; }
+  .lcard p { font-size: 9.5px; color: var(--gray); }
+  .botnav { display: flex; justify-content: space-around; padding: 9px 0; background: white; border-top: 1px solid var(--line); flex-shrink: 0; }
+  .botnav div { text-align: center; font-size: 9px; color: var(--gray); cursor: pointer; }
+  .botnav div.a { color: var(--navy); font-weight: 700; }
+  .botnav .i { font-size: 16px; display: block; margin-bottom: 1px; }
+</style>
+</head>
+<body>
+
+<div class="head">
+  <div class="kicker">Equipo 7 · Arca de Noel</div>
+  <h1>Patrimonio Seguro</h1>
+  <p>Reporta el daño de tu inmueble patrimonial y ayúdanos a priorizarlo.</p>
+</div>
+<div class="hint"><span class="pill">Interactiva</span> Toca los botones del teléfono para navegar</div>
+
+<div class="phone"><div class="notch"></div><div class="screen" id="screen"></div></div>
+
+<button class="reset" onclick="resetAll()">↺ Reiniciar demo</button>
+<div class="footer">Prototipo interactivo · CD1100 · Sección 09</div>
+
+<script>
+const state = { tipo:"", ubic:"", riesgo:null, evolucion:null, urgencia:null, ocupacion:null };
+
+function calcIndice() {
+  const r = { inmediato:40, pronto:25, no:10 }[state.riesgo] || 0;
+  const e = { claro:20, poco:12, igual:5 }[state.evolucion] || 0;
+  const u = (state.urgencia || 0) * 6;
+  const o = { habitada:10, ocasional:6, deshabitada:3 }[state.ocupacion] || 0;
+  return r + e + u + o;
+}
+function nivel(idx) {
+  if (idx >= 70) return { v:"ALTA", cls:"alta" };
+  if (idx >= 45) return { v:"MEDIA", cls:"media" };
+  return { v:"BAJA", cls:"baja" };
+}
+function prog(n){ let d=""; for(let i=1;i<=4;i++) d+=`<i class="${i<=n?'on':''}"></i>`; return `<div class="prog">${d}</div>`; }
+
+function setOpt(key,val,el){
+  state[key]=val;
+  [...el.parentNode.children].forEach(n=>{ if(n.classList.contains('opt')) n.classList.remove('sel'); });
+  el.classList.add('sel');
+}
+function setScale(val,el){
+  state.urgencia=val;
+  [...el.parentNode.children].forEach(n=>n.classList.remove('sel'));
+  el.classList.add('sel');
+}
+
+const S = {
+  inicio: () => `
+    <div class="topbar"><span style="margin:auto;">🏛 Patrimonio Seguro</span></div>
+    <div class="body">
+      <h2 class="t">Hola, propietario/a</h2>
+      <p class="s">¿Qué quieres hacer hoy con tu inmueble?</p>
+      <div class="navtile" onclick="go('rep1')"><div class="ic" style="background:rgba(181,86,47,0.12);color:#B5562F;">⚠️</div><div><h4>Reportar un daño</h4><p>Registra una grieta o deterioro</p></div><div class="c">›</div></div>
+      <div class="navtile" onclick="go('lista')"><div class="ic" style="background:rgba(31,56,100,0.10);color:#1F3864;">📊</div><div><h4>Reportes registrados</h4><p>Mira los daños priorizados</p></div><div class="c">›</div></div>
+      <div class="datatag">📈 Cada reporte genera datos que permiten priorizar qué inmuebles necesitan atención primero.</div>
+    </div>
+    <div class="botnav"><div class="a"><span class="i">🏠</span>Inicio</div><div onclick="go('rep1')"><span class="i">⚠️</span>Reportar</div><div onclick="go('lista')"><span class="i">📊</span>Reportes</div></div>
+  `,
+  rep1: () => `
+    <div class="topbar"><button class="back" onclick="go('inicio')">‹</button> Reportar daño</div>
+    <div class="body">
+      ${prog(1)}
+      <h2 class="t">¿Qué observaste?</h2>
+      <p class="s">Paso 1 de 4 — Describe el daño</p>
+      <div class="fld"><label>Tipo de daño</label>
+        <select onchange="state.tipo=this.value">
+          <option value="">Selecciona…</option>
+          <option>Grieta en muro</option><option>Desprendimiento de material</option>
+          <option>Inclinación / deformación</option><option>Humedad o filtración</option><option>Daño en techumbre</option>
+        </select></div>
+      <div class="fld"><label>Ubicación en el inmueble</label><input placeholder="Ej: fachada principal, 2.º piso" oninput="state.ubic=this.value"></div>
+      <div class="fld"><label>Descripción breve (opcional)</label><textarea placeholder="Ej: grieta tras el último sismo"></textarea></div>
+      <button class="btn btn-p" onclick="go('rep2')">Continuar →</button>
+      <button class="btn btn-x" onclick="go('inicio')">Cancelar</button>
+    </div>
+  `,
+  rep2: () => `
+    <div class="topbar"><button class="back" onclick="go('rep1')">‹</button> Reportar daño</div>
+    <div class="body">
+      ${prog(2)}
+      <h2 class="t">Agrega una foto</h2>
+      <p class="s">Paso 2 de 4 — Nos ayuda a evaluar el daño</p>
+      <div class="photo" onclick="this.innerHTML='<div class=&quot;ic&quot;>✅</div><div>Foto agregada</div>'"><div class="ic">📷</div><div>Toca para tomar o subir una foto</div></div>
+      <div class="card"><h3>💡 Consejo</h3><p>Toma la foto con buena luz para que el daño se vea claro.</p></div>
+      <button class="btn btn-p" onclick="go('rep3')">Continuar →</button>
+      <button class="btn btn-x" onclick="go('rep1')">Atrás</button>
+    </div>
+  `,
+  rep3: () => `
+    <div class="topbar"><button class="back" onclick="go('rep2')">‹</button> Calificar importancia</div>
+    <div class="body">
+      ${prog(3)}
+      <h2 class="t">¿Qué tan grave se ve?</h2>
+      <p class="s">Paso 3 de 4 — Tu evaluación ayuda a priorizar</p>
+      <div class="qlab">1. ¿El daño pone en riesgo a personas?</div>
+      <div>
+        <div class="opt ${state.riesgo==='inmediato'?'sel':''}" onclick="setOpt('riesgo','inmediato',this)"><div class="r"></div><span class="e">🚨</span> Sí, riesgo inmediato</div>
+        <div class="opt ${state.riesgo==='pronto'?'sel':''}" onclick="setOpt('riesgo','pronto',this)"><div class="r"></div><span class="e">⚠️</span> Podría ser riesgoso pronto</div>
+        <div class="opt ${state.riesgo==='no'?'sel':''}" onclick="setOpt('riesgo','no',this)"><div class="r"></div><span class="e">🟢</span> No parece peligroso</div>
+      </div>
+      <div class="qlab">2. ¿Empeoró en el último mes?</div>
+      <div>
+        <div class="opt ${state.evolucion==='claro'?'sel':''}" onclick="setOpt('evolucion','claro',this)"><div class="r"></div> Sí, claramente</div>
+        <div class="opt ${state.evolucion==='poco'?'sel':''}" onclick="setOpt('evolucion','poco',this)"><div class="r"></div> Un poco</div>
+        <div class="opt ${state.evolucion==='igual'?'sel':''}" onclick="setOpt('evolucion','igual',this)"><div class="r"></div> Sigue igual</div>
+      </div>
+      <button class="btn btn-p" onclick="go('rep4')">Continuar →</button>
+    </div>
+  `,
+  rep4: () => `
+    <div class="topbar"><button class="back" onclick="go('rep3')">‹</button> Calificar importancia</div>
+    <div class="body">
+      ${prog(4)}
+      <h2 class="t">Del 1 al 5, ¿qué tan urgente es?</h2>
+      <p class="s">Paso 4 de 4 — Tu percepción de urgencia</p>
+      <div class="scale">
+        ${[1,2,3,4,5].map(n=>`<b class="${state.urgencia===n?'sel':''}" onclick="setScale(${n},this)">${n}</b>`).join('')}
+      </div>
+      <div class="slabels"><span>Puede esperar</span><span>Muy urgente</span></div>
+      <div class="qlab">¿Hay personas viviendo en el inmueble?</div>
+      <div>
+        <div class="opt ${state.ocupacion==='habitada'?'sel':''}" onclick="setOpt('ocupacion','habitada',this)"><div class="r"></div> Sí, vivienda habitada</div>
+        <div class="opt ${state.ocupacion==='ocasional'?'sel':''}" onclick="setOpt('ocupacion','ocasional',this)"><div class="r"></div> Solo uso ocasional</div>
+        <div class="opt ${state.ocupacion==='deshabitada'?'sel':''}" onclick="setOpt('ocupacion','deshabitada',this)"><div class="r"></div> Está deshabitado</div>
+      </div>
+      <button class="btn btn-g" onclick="go('resultado')">Enviar reporte →</button>
+    </div>
+  `,
+  resultado: () => {
+    const idx = calcIndice(); const n = nivel(idx);
+    return `
+    <div class="topbar"><span style="margin:auto;">Reporte registrado</span></div>
+    <div class="body">
+      <div class="check"><div class="c">✓</div><h2 class="t">¡Reporte registrado!</h2></div>
+      <div style="text-align:center;margin-bottom:10px;"><span class="badge">FOLIO N° 2026-0143</span></div>
+      <div class="prio ${n.cls}"><div class="l">PRIORIDAD ASIGNADA</div><div class="v">${n.v}</div><div class="i">Índice de prioridad: ${idx}/100</div></div>
+      <div class="card">
+        <h3>Resumen de tu reporte</h3>
+        <div class="srow"><span class="k">Tipo de daño</span><span class="vv">${state.tipo||'—'}</span></div>
+        <div class="srow"><span class="k">Ubicación</span><span class="vv">${state.ubic||'—'}</span></div>
+        <div class="srow"><span class="k">Urgencia</span><span class="vv">${state.urgencia?state.urgencia+'/5':'—'}</span></div>
+      </div>
+      <div class="datatag">📈 Tu reporte se suma a un mapa de inmuebles priorizados para decidir dónde actuar primero.</div>
+      <button class="btn btn-p" onclick="go('lista')">Ver reportes registrados →</button>
+      <button class="btn btn-x" onclick="go('inicio')">Volver al inicio</button>
+    </div>
+    `;
+  },
+  lista: () => {
+    const idx = calcIndice(); const n = nivel(idx);
+    const mine = (state.riesgo||state.urgencia) ? `<div class="lcard" style="border-left-color:${n.cls==='alta'?'#B5402F':n.cls==='media'?'#C98A1E':'#2F7A4D'};"><h4>📍 Tu reporte · ${n.v}</h4><p>${state.tipo||'Daño'} · ${state.ubic||'sin ubicación'} · índice ${idx}</p></div>` : '';
+    return `
+    <div class="topbar"><button class="back" onclick="go('inicio')">‹</button> Reportes registrados</div>
+    <div class="body">
+      <h2 class="t">Ordenados por prioridad</h2>
+      <p class="s">Datos generados por los reportes ciudadanos</p>
+      ${mine}
+      <div class="lcard" style="border-left-color:#B5402F;"><h4>🔴 Casa Calle Londres 38 · ALTA</h4><p>Grieta estructural · habitada · índice 82</p></div>
+      <div class="lcard" style="border-left-color:#C98A1E;"><h4>🟡 Edificio Av. Matta 210 · MEDIA</h4><p>Desprendimiento · uso ocasional · índice 54</p></div>
+      <div class="lcard" style="border-left-color:#2F7A4D;"><h4>🟢 Casona Barrio Yungay · BAJA</h4><p>Humedad leve · deshabitado · índice 28</p></div>
+      <div class="datatag">📊 Con suficientes reportes se construye un mapa de calor del patrimonio en riesgo y se priorizan visitas técnicas.</div>
+    </div>
+    <div class="botnav"><div onclick="go('inicio')"><span class="i">🏠</span>Inicio</div><div onclick="go('rep1')"><span class="i">⚠️</span>Reportar</div><div class="a"><span class="i">📊</span>Reportes</div></div>
+    `;
+  },
+};
+
+function go(id){ document.getElementById('screen').innerHTML = S[id](); const b=document.querySelector('.body'); if(b) b.scrollTop=0; }
+function resetAll(){ state.tipo=""; state.ubic=""; state.riesgo=null; state.evolucion=null; state.urgencia=null; state.ocupacion=null; go('inicio'); }
+
+go('inicio');
+</script>
+</body>
+</html>
